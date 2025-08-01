@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bouncing Balls Animation</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        
+        .container {
+            text-align: center;
+        }
+        
+        h1 {
+            color: white;
+            margin-bottom: 20px;
+        }
+        
+        canvas {
+            border: 3px solid #333;
+            background-color: #000;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Bouncing Balls Animation</h1>
+        <canvas id="canvas" width="800" height="600"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Ball class
+        class Ball {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.radius = 20; // All balls same size
+                this.color = color;
+                this.dx = (Math.random() - 0.5) * 10; // Random horizontal velocity
+                this.dy = (Math.random() - 0.5) * 10; // Random vertical velocity
+                this.bounce = 1.0; // Perfect bounce
+            }
+            
+            update() {
+                // Update position (no gravity)
+                this.x += this.dx;
+                this.y += this.dy;
+                
+                // Bounce off walls with better boundary handling
+                if (this.x - this.radius <= 0) {
+                    this.dx = Math.abs(this.dx); // Ensure positive velocity
+                    this.x = this.radius;
+                } else if (this.x + this.radius >= canvas.width) {
+                    this.dx = -Math.abs(this.dx); // Ensure negative velocity
+                    this.x = canvas.width - this.radius;
+                }
+                
+                if (this.y - this.radius <= 0) {
+                    this.dy = Math.abs(this.dy); // Ensure positive velocity
+                    this.y = this.radius;
+                } else if (this.y + this.radius >= canvas.height) {
+                    this.dy = -Math.abs(this.dy); // Ensure negative velocity
+                    this.y = canvas.height - this.radius;
+                }
+            }
+            
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.closePath();
+            }
+            
+            // Check collision with another ball
+            collidesWith(otherBall) {
+                const dx = this.x - otherBall.x;
+                const dy = this.y - otherBall.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < this.radius + otherBall.radius;
+            }
+            
+            // Handle collision with another ball
+            collideWith(otherBall) {
+                const dx = this.x - otherBall.x;
+                const dy = this.y - otherBall.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance === 0) return; // Avoid division by zero
+                
+                // Calculate minimum distance (sum of radii plus small buffer)
+                const minDistance = this.radius + otherBall.radius;
+                
+                // If balls are overlapping, separate them immediately
+                if (distance < minDistance) {
+                    // Normalize direction vector
+                    const nx = dx / distance;
+                    const ny = dy / distance;
+                    
+                    // Move balls apart to prevent overlap
+                    const overlap = minDistance - distance;
+                    const separation = overlap / 2 + 1; // Add small buffer
+                    
+                    this.x += separation * nx;
+                    this.y += separation * ny;
+                    otherBall.x -= separation * nx;
+                    otherBall.y -= separation * ny;
+                    
+                    // Simple velocity swap for clean bounce
+                    const tempDx = this.dx;
+                    const tempDy = this.dy;
+                    this.dx = otherBall.dx;
+                    this.dy = otherBall.dy;
+                    otherBall.dx = tempDx;
+                    otherBall.dy = tempDy;
+                }
+            }
+        }
+        
+        // Create balls with different colors
+        const balls = [
+            new Ball(100, 100, '#8A2BE2'), // Purple
+            new Ball(200, 150, '#32CD32'), // Green
+            new Ball(300, 200, '#FF4500'), // Red
+            new Ball(400, 250, '#FFFFFF'), // White
+            new Ball(150, 300, '#8A2BE2'), // Purple
+            new Ball(250, 350, '#32CD32'), // Green
+            new Ball(350, 400, '#FF4500'), // Red
+            new Ball(450, 450, '#FFFFFF'), // White
+        ];
+        
+        // Animation loop
+        function animate() {
+            // Clear canvas completely
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Update all balls
+            balls.forEach(ball => {
+                ball.update();
+            });
+            
+            // Check for collisions between all ball pairs
+            for (let i = 0; i < balls.length; i++) {
+                for (let j = i + 1; j < balls.length; j++) {
+                    if (balls[i].collidesWith(balls[j])) {
+                        balls[i].collideWith(balls[j]);
+                    }
+                }
+            }
+            
+            // Draw all balls
+            balls.forEach(ball => {
+                ball.draw();
+            });
+            
+            // Draw rectangle border
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+            
+            requestAnimationFrame(animate);
+        }
+        
+        // Start animation
+        animate();
+        
+        // Add interactivity - click to add new balls
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const colors = ['#8A2BE2', '#32CD32', '#FF4500', '#FFFFFF'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            balls.push(new Ball(x, y, randomColor));
+        });
+    </script>
+</body>
+</html> 
